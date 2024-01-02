@@ -1,0 +1,15 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+out=$(mktemp -d)
+trap 'rm -rf "$out"' EXIT
+javac --release 21 -Xlint:all -Werror -d "$out" src/*.java test/*.java
+for f in test/*Test.java; do
+    name=$(basename "$f" .java)
+    if [[ $# == 0 || "$1" == "$name" ]]; then
+        java -cp "$out" "maze.$name"
+        echo "pass $name"
+        ran=yes
+    fi
+done
+test "${ran:-no}" = yes
