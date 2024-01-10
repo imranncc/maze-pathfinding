@@ -12,8 +12,13 @@ public final class Grid {
         if (width == 0 || (long) width * rows.length > LIMIT)
             throw new IllegalArgumentException("expected 1 to 65536 cells");
         for (int i = 0; i < rows.length; i++) {
-            if (rows[i].length() != width || !rows[i].matches("[.#SE1-9]+"))
-                throw new IllegalArgumentException("invalid row " + (i + 1));
+            String row = rows[i];
+            if (row.length() != width)
+                throw new IllegalArgumentException("row " + (i + 1) + " has width " + row.length()
+                        + ", expected " + width);
+            for (int j = 0; j < width; j++)
+                if (".#SE123456789".indexOf(row.charAt(j)) < 0)
+                    throw new IllegalArgumentException("invalid cell at " + (i + 1) + "," + (j + 1));
         }
         cells = String.join("", rows);
         size = cells.length();
