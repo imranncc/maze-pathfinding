@@ -1,0 +1,6 @@
+method	moves	turns	cost	route
+wall	4	3	4	RFL2FLF
+marks	2	0	10	2F
+steps	2	0	10	2F
+cost	4	3	4	RFL2FLF
+smooth	2	0	10	2F

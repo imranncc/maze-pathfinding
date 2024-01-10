@@ -1,0 +1,26 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+out=$(mktemp -d)
+trap 'rm -rf "$out"' EXIT
+javac --release 21 -d "$out" src/*.java
+maze() { java -cp "$out" maze.Main "$@"; }
+maze compare examples/toll.map > "$out/table"
+diff -u examples/toll.tsv "$out/table"
+cat "$out/table"
+maze draw examples/toll.map RFL2FLF > "$out/map"
+printf 'S9E\n+-+\n' | diff -u - "$out/map"
+cat "$out/map"
+maze compare examples/loop.map > "$out/loop"
+grep '^wall.*stopped$' "$out/loop"
+maze compare examples/bends.map > "$out/bends"
+grep $'^smooth\t6\t2\t' "$out/bends"
+maze verify examples/toll.map 2F
+code=0
+maze verify examples/toll.map 3F 2>"$out/error" || code=$?
+test "$code" = 2
+grep -qx 'past exit at command 3' "$out/error"
+code=0
+maze compare "$out/missing" 2>"$out/error" || code=$?
+test "$code" = 3
+grep -qx 'cannot read map' "$out/error"
