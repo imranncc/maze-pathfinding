@@ -3,13 +3,15 @@ package maze;
 import static maze.Checks.eq;
 
 final class OracleTest {
+    private int goal = 8;
+    private long count;
     private int moves = 99, turns = 99, cost = 999;
     private final char[] map = "S2345678E".toCharArray();
 
     private void visit(int cell, int mask, int facing, int n, int bends, int price) {
-        if (cell == 8) {
-            if (n < moves) { moves = n; turns = bends; }
-            else if (n == moves) turns = Math.min(turns, bends);
+        if (cell == goal) {
+            if (n < moves) { count = 1; moves = n; turns = bends; }
+            else if (n == moves) { count++; turns = Math.min(turns, bends); }
             cost = Math.min(cost, price);
             return;
         }
@@ -21,13 +23,28 @@ final class OracleTest {
             int dest = 3 * y + x;
             if (map[dest] == '#' || (mask & (1 << dest)) != 0) continue;
             visit(dest, mask | (1 << dest), d, n + 1, bends + change[facing][d],
-                    price + (dest == 8 ? 1 : map[dest] - '0'));
+                    price + (dest == goal ? 1 : map[dest] - '0'));
         }
     }
 
     private void verify(int walls) {
         for (int i = 1; i <= 7; i++) if ((walls & (1 << i)) != 0) map[i] = '#';
-        visit(0, 1, 0, 0, 0, 0);
+        check(0);
+    }
+
+    void pair(int start, int end, int mask) {
+        goal = end;
+        int bit = 0;
+        for (int i = 0; i < 9; i++) {
+            if (i == start) map[i] = 'S';
+            else if (i == end) map[i] = 'E';
+            else map[i] = (mask & (1 << bit++)) != 0 ? '#' : (char) ('1' + (i + start + mask) % 9);
+        }
+        check(start);
+    }
+
+    private void check(int start) {
+        visit(start, 1 << start, 0, 0, 0, 0);
         Grid g = new Grid(new String(map,0,3) + "\n" + new String(map,3,3) + "\n" + new String(map,6,3));
         String shortest = Fewest.solve(g), smooth = Smooth.solve(g), cheap = Cheapest.solve(g);
         String marked = Marks.solve(g), local = Wall.solve(g);
@@ -36,7 +53,12 @@ final class OracleTest {
             if (path != null) Replay.verify(g, path);
         }
         if (local != null) Replay.verify(g, local);
+        eq(count, Choices.analyze(g).paths());
+        eq(moves == 99 ? -1 : cost, new Field(g).at(start));
+        String guided = Frontier.measure(g, true).route();
+        eq(moves == 99, guided == null);
         if (moves == 99) return;
+        eq(cost, Replay.verify(g, guided).cost());
         eq(moves, Replay.verify(g, shortest).moves());
         eq(moves, Replay.verify(g, smooth).moves());
         eq(turns, Replay.verify(g, smooth).turns());
