@@ -9,6 +9,7 @@ Use a JDK 21 installation with Bash and standard Unix tools. No dependency downl
 ```sh
 bash check
 bash demo
+bash experiment
 ```
 
 The demo checks the exact [comparison table](examples/toll.tsv) for this two-row map. Start at S facing east. Each entered cell costs one unless a digit gives its price.
@@ -35,6 +36,10 @@ S9E
 +-+
 ```
 
+## Compare search work
+
+On 12 unit-cost maps A* settled 796 cells and Dijkstra settled 2,371. With variable tolls the guided queue made 20 more insertions in total. [Reproduce the paired experiment](docs/experiments.md) and inspect the [24 rows](examples/results.tsv). The lab also locates the first costly move, marks unavoidable cells and explains where a wall walk loops.
+
 ## Choose a method
 
 | Method | Question | Limitation |
@@ -50,3 +55,26 @@ Grid owns geometry. Search methods emit commands through Walk. Replay checks eac
 Try [the isolated centre](examples/loop.map) to see a stopped wall walk, then [the corner map](examples/bends.map) to compare equal distances. [Validation](docs/validation.md) describes the independent checks. [Troubleshooting](runbooks/local.md) covers failure cases.
 
 This is a bounded, in-memory solver for static rectangular maps. It has no diagonal movement, external map importer or guarantee of compatibility with other command formats.
+
+## Engineering notes
+
+- [Report row widths and invalid map coordinates](docs/decisions/16-Location.md)
+- [Check every short command stream and exact run limits](docs/decisions/17-Codec.md)
+- [Translate cardinal routes without losing reversals](docs/decisions/18-Compass.md)
+- [Locate the first impossible move in expanded command space](docs/decisions/19-Trace.md)
+- [Read long routes from bounded ASCII files](docs/decisions/20-Inspect.md)
+- [Measure A* and Dijkstra with the same queue policy](docs/decisions/21-Frontier.md)
+- [Compute remaining tolls by searching backward from the exit](docs/decisions/22-Field.md)
+- [Count shortest walks and mark unavoidable cells](docs/decisions/23-Choices.md)
+- [Explain the first move that loses minimum cost](docs/decisions/24-Regret.md)
+- [Check all endpoint pairs and walls on three-by-three maps](docs/decisions/25-Pairs.md)
+- [Generate connected tree mazes from an explicit seed](docs/decisions/26-Carve.md)
+- [Open seeded shortcuts without changing room positions](docs/decisions/27-Braid.md)
+- [Vary entry tolls independently of maze topology](docs/decisions/28-Terrain.md)
+- [Rotate rectangular mazes and reverse their endpoints](docs/decisions/29-Symmetry.md)
+- [Compare replay diagnostics after single-command edits](docs/decisions/30-Perturb.md)
+- [Distinguish an isolated start from a repeated wall walk](docs/decisions/31-Cycle.md)
+- [Bound frontier work on maximum-area maps](docs/decisions/32-Scale.md)
+- [Report reproducible search work beside verified route metrics](docs/decisions/33-Trial.md)
+- [Run seeded terrain and route experiments from the terminal](docs/decisions/34-Lab.md)
+- [Pin the paired search experiment and its counterexamples](docs/decisions/35-Corpus.md)

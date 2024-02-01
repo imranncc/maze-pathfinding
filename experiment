@@ -1,0 +1,32 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+out=$(mktemp -d)
+trap 'rm -rf "$out"' EXIT
+javac --release 21 -d "$out" src/*.java
+lab() { java -cp "$out" maze.Lab "$@"; }
+lab corpus > "$out/results"
+diff -u examples/results.tsv "$out/results"
+lab generate 5 3 19 35 9 > "$out/seed"
+diff -u examples/seed.map "$out/seed"
+lab trial "$out/seed"
+lab choices examples/bends.map
+lab explain examples/toll.map 2F
+lab wall examples/loop.map
+java -cp "$out" maze.Inspect examples/toll.map examples/detour.txt
+for route in 3F 0F; do
+    printf '%s\n' "$route" > "$out/walk"
+    status=0
+    java -cp "$out" maze.Inspect examples/toll.map "$out/walk" > "$out/log" 2>&1 || status=$?
+    if [[ $route == 3F ]]; then
+        test "$status" = 1
+        grep -q 'past exit, command=3' "$out/log"
+    else
+        test "$status" = 2
+        grep -q 'invalid count' "$out/log"
+    fi
+done
+status=0
+java -cp "$out" maze.Inspect examples/toll.map "$out/absent" 2>"$out/log" || status=$?
+test "$status" = 3
+grep -q 'cannot read regular file' "$out/log"
