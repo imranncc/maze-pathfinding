@@ -48,4 +48,14 @@ public final class Gates {
         Replay r = Replay.verify(new Grid(Carve.render(rotated,g.width)),route);
         return new Replay(r.cells().stream().map(i -> g.size-1-i).toList(),r.cost(),r.turns());
     }
+
+    public static String classify(Grid g, String route) {
+        Commands.expand(route);
+        boolean east = false, west = false;
+        try { Replay.verify(g,route); east = true; }
+        catch (IllegalArgumentException blocked) { /* try the other side */ }
+        try { west(g,route); west = true; }
+        catch (IllegalArgumentException blocked) { /* no westward walk */ }
+        return east ? (west ? "both" : "east") : (west ? "west" : "neither");
+    }
 }
