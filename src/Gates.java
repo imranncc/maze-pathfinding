@@ -25,4 +25,19 @@ public final class Gates {
         new Grid(result);
         return result;
     }
+
+    public static String drawing(Grid g) {
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < g.size; i++) {
+            int x = i % g.width;
+            if (i > 0 && x == 0) out.append('\n');
+            char c = g.at(i);
+            if (c == '#') out.append('#');
+            else if (c == (x == 0 ? 'S' : x == g.width-1 ? 'E' : '.')) out.append(' ');
+            else throw new IllegalArgumentException("cannot encode cell " + i);
+        }
+        String text = out.toString();
+        parse(text);
+        return text;
+    }
 }
