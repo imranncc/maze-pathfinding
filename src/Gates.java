@@ -58,4 +58,12 @@ public final class Gates {
         catch (IllegalArgumentException blocked) { /* no westward walk */ }
         return east ? (west ? "both" : "east") : (west ? "west" : "neither");
     }
+
+    public static String back(Grid g, String route) {
+        Replay.verify(g,route);
+        String reverse = new StringBuilder(Compass.cardinal(route)).reverse().toString();
+        String result = Compass.relative(reverse);
+        west(g,result);
+        return result;
+    }
 }
