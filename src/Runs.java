@@ -25,4 +25,24 @@ public final class Runs {
         if (total == 0) throw new IllegalArgumentException("empty walk");
         return java.util.List.copyOf(spans);
     }
+
+    public record Stop(String status, int source, int occurrence, int command, int cell) {}
+    public static Stop locate(Grid g, String text) {
+        int p = g.start, d = 0, total = 0;
+        for (Span s : parse(text)) {
+            if (p == g.end) return new Stop("past exit",s.source(),1,s.first(),p);
+            total += s.count();
+            if (s.op() != 'F') {
+                d = Math.floorMod(d + (s.op() == 'R' ? s.count() : -s.count()),4);
+                continue;
+            }
+            for (int j = 0; j < s.count(); j++) {
+                int next = g.next(p,d);
+                if (p == g.end || next < 0) return new Stop(p == g.end ? "past exit" : "blocked",
+                        s.source(),j+1,s.first()+j,p);
+                p = next;
+            }
+        }
+        return new Stop(p == g.end ? "valid" : "unfinished",0,0,total,p);
+    }
 }
