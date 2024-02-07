@@ -40,4 +40,12 @@ public final class Gates {
         parse(text);
         return text;
     }
+
+    public static Replay west(Grid g, String route) {
+        char[] rotated = new char[g.size];
+        for (int i = 0; i < g.size; i++)
+            rotated[g.size-1-i] = i == g.start ? 'E' : i == g.end ? 'S' : g.at(i);
+        Replay r = Replay.verify(new Grid(Carve.render(rotated,g.width)),route);
+        return new Replay(r.cells().stream().map(i -> g.size-1-i).toList(),r.cost(),r.turns());
+    }
 }
