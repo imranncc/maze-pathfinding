@@ -45,4 +45,19 @@ public final class Runs {
         }
         return new Stop(p == g.end ? "valid" : "unfinished",0,0,total,p);
     }
+
+    public static String slice(String text, int first, int last) {
+        if (first < 1 || first > last) throw new IllegalArgumentException("invalid interval");
+        StringBuilder out = new StringBuilder();
+        int end = 0;
+        for (Span s : parse(text)) {
+            end = s.first()+s.count()-1;
+            int n = Math.min(end,last)-Math.max(first,s.first())+1;
+            if (n <= 0) continue;
+            if (n > 1) out.append(n);
+            out.append(s.op());
+        }
+        if (last > end) throw new IllegalArgumentException("interval exceeds route");
+        return out.toString();
+    }
 }
