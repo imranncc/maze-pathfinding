@@ -60,4 +60,19 @@ public final class Runs {
         if (last > end) throw new IllegalArgumentException("interval exceeds route");
         return out.toString();
     }
+
+    public static int difference(String a, String b) {
+        var left = parse(a);
+        var right = parse(b);
+        int i = 0, j = 0, p = 1;
+        while (i < left.size() && j < right.size()) {
+            Span x = left.get(i), y = right.get(j);
+            if (x.op() != y.op()) return p;
+            int endX = x.first()+x.count(), endY = y.first()+y.count();
+            p = Math.min(endX,endY);
+            if (p == endX) i++;
+            if (p == endY) j++;
+        }
+        return i == left.size() && j == right.size() ? 0 : p;
+    }
 }
