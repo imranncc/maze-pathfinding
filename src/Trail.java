@@ -55,4 +55,30 @@ public final class Trail {
         }
         return new Balance(0,funds,0);
     }
+
+    public static String finish(Grid g, String prefix) {
+        String raw = prefix.isEmpty() ? "" : Commands.expand(prefix);
+        int p = g.start, d = 0;
+        StringBuilder out = new StringBuilder(raw);
+        for (char c : raw.toCharArray()) {
+            if (p == g.end) throw new IllegalArgumentException("past exit");
+            if (c == 'F') p = g.next(p,d);
+            else d = Math.floorMod(d + (c == 'R' ? 1 : -1),4);
+            if (p < 0) throw new IllegalArgumentException("blocked prefix");
+        }
+        Field field = new Field(g);
+        if (field.at(p) < 0) return null;
+        while (p != g.end) {
+            for (int k = 0; k < 4; k++) {
+                int q = g.next(p,k);
+                if (q < 0 || field.at(q) < 0 || field.at(q)+g.cost(q) != field.at(p)) continue;
+                out.append(new String[]{"","R","RR","L"}[(k-d+4)%4]).append('F');
+                p = q;
+                d = k;
+                break;
+            }
+            if (out.length() > Commands.MAX) throw new IllegalArgumentException("completion too long");
+        }
+        return Commands.compact(out.toString());
+    }
 }
