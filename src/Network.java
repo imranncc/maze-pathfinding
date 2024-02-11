@@ -28,4 +28,26 @@ public final class Network {
         }
         return new Shape(cells,edges,regions,edges-cells+regions,label[g.start] == label[g.end]);
     }
+
+    public static String peel(Grid g) {
+        int[] degree = new int[g.size];
+        var leaves = new java.util.ArrayDeque<Integer>();
+        char[] cells = new char[g.size];
+        for (int p = 0; p < g.size; p++) {
+            cells[p] = g.at(p);
+            if (cells[p] == '#') continue;
+            for (int d = 0; d < 4; d++) if (g.next(p,d) >= 0) degree[p]++;
+            if (p != g.start && p != g.end && degree[p] <= 1) leaves.add(p);
+        }
+        while (!leaves.isEmpty()) {
+            int p = leaves.remove();
+            cells[p] = '#';
+            for (int d = 0; d < 4; d++) {
+                int q = g.next(p,d);
+                if (q >= 0 && cells[q] != '#' && q != g.start && q != g.end && --degree[q] == 1)
+                    leaves.add(q);
+            }
+        }
+        return Carve.render(cells,g.width);
+    }
 }
