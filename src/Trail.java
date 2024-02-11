@@ -15,4 +15,25 @@ public final class Trail {
         }
         return new Crossings(new java.util.HashSet<>(cells).size(),uses.size(),cells.size()-1-uses.size(),peak);
     }
+
+    public static String erase(Grid g, String route) {
+        int[] index = new int[g.size], stack = new int[g.size];
+        java.util.Arrays.fill(index,-1);
+        int n = 0;
+        for (int p : Replay.verify(g,route).cells()) {
+            if (index[p] >= 0) {
+                while (n > index[p]+1) index[stack[--n]] = -1;
+            } else {
+                index[p] = n;
+                stack[n++] = p;
+            }
+        }
+        Walk walk = new Walk();
+        for (int i = 1; i < n; i++) {
+            int d = 0;
+            while (g.next(stack[i-1],d) != stack[i]) d++;
+            walk.step(d);
+        }
+        return walk.route();
+    }
 }
