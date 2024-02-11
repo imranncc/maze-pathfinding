@@ -50,4 +50,34 @@ public final class Network {
         }
         return Carve.render(cells,g.width);
     }
+
+    public static java.util.Set<Integer> cuts(Grid g) {
+        int[] time = new int[g.size], low = new int[g.size], parent = new int[g.size];
+        int[] dir = new int[g.size];
+        int p = g.start, clock = 1;
+        time[p] = low[p] = 1;
+        parent[p] = -1;
+        while (p >= 0) {
+            if (dir[p] == 4) {
+                int up = parent[p];
+                if (up >= 0) low[up] = Math.min(low[up],low[p]);
+                p = up;
+                continue;
+            }
+            int q = g.next(p,dir[p]++);
+            if (q < 0 || q == parent[p]) continue;
+            if (time[q] == 0) {
+                parent[q] = p;
+                time[q] = low[q] = ++clock;
+                p = q;
+            } else low[p] = Math.min(low[p],time[q]);
+        }
+        if (time[g.end] == 0) throw new IllegalArgumentException("already disconnected");
+        var forced = new java.util.TreeSet<Integer>();
+        for (int q = g.end; parent[q] != g.start; q = parent[q]) {
+            int up = parent[q];
+            if (low[q] >= time[up]) forced.add(up);
+        }
+        return java.util.Collections.unmodifiableSet(forced);
+    }
 }
