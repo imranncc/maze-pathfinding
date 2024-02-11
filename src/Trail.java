@@ -36,4 +36,11 @@ public final class Trail {
         }
         return walk.route();
     }
+
+    public static int extraTurns(Grid g, String route) {
+        Replay before = Replay.verify(g,route);
+        Replay after = Replay.verify(g,Compass.relative(Compass.cardinal(route)));
+        if (!before.cells().equals(after.cells())) throw new IllegalStateException("changed walk");
+        return before.turns()-after.turns();
+    }
 }
