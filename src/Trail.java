@@ -43,4 +43,16 @@ public final class Trail {
         if (!before.cells().equals(after.cells())) throw new IllegalStateException("changed walk");
         return before.turns()-after.turns();
     }
+
+    public record Balance(int move, int left, int required) {}
+    public static Balance budget(Grid g, String route, int funds) {
+        if (funds < 0) throw new IllegalArgumentException("negative budget");
+        var cells = Replay.verify(g,route).cells();
+        for (int i = 1; i < cells.size(); i++) {
+            int toll = g.cost(cells.get(i));
+            if (toll > funds) return new Balance(i,funds,toll);
+            funds -= toll;
+        }
+        return new Balance(0,funds,0);
+    }
 }
