@@ -80,4 +80,12 @@ public final class Network {
         }
         return java.util.Collections.unmodifiableSet(forced);
     }
+
+    public static int afterClosure(Grid g, int cell) {
+        if (cell < 0 || cell >= g.size || cell == g.start || cell == g.end || g.at(cell) == '#')
+            throw new IllegalArgumentException("expected ordinary floor");
+        char[] cells = new char[g.size];
+        for (int p = 0; p < g.size; p++) cells[p] = p == cell ? '#' : g.at(p);
+        return new Field(new Grid(Carve.render(cells,g.width))).at(g.start);
+    }
 }
