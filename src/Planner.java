@@ -40,4 +40,23 @@ public final class Planner {
         }
         return null;
     }
+
+    public static int switchPrice(Grid g, int ceiling) {
+        if (ceiling < 0) throw new IllegalArgumentException("negative ceiling");
+        Result base = steer(g,0);
+        if (base == null) throw new IllegalArgumentException("unreachable");
+        int turns = Replay.verify(g,base.route()).turns();
+        int lo = 1, hi = ceiling, found = -1;
+        while (lo <= hi) {
+            int mid = lo + (hi-lo)/2;
+            if (Replay.verify(g,steer(g,mid).route()).turns() < turns) {
+                found = mid;
+                hi = mid-1;
+            } else {
+                if (mid == ceiling) break;
+                lo = mid+1;
+            }
+        }
+        return found;
+    }
 }
