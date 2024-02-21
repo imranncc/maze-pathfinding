@@ -124,4 +124,36 @@ public final class Planner {
         }
         return null;
     }
+
+    public static String via(Grid g, int checkpoint) {
+        if (checkpoint < 0 || checkpoint >= g.size || g.at(checkpoint) == '#')
+            throw new IllegalArgumentException("invalid checkpoint");
+        int[] parent = new int[g.size*2], dir = new int[parent.length], queue = new int[parent.length];
+        java.util.Arrays.fill(parent,-1);
+        int start = g.start + (g.start == checkpoint ? g.size : 0);
+        queue[0] = parent[start] = start;
+        int tail = 1;
+        for (int i = 0; i < tail; i++) {
+            int state = queue[i];
+            if (state == g.size+g.end) {
+                var stack = new java.util.ArrayDeque<Integer>();
+                for (int p = state; p != start; p = parent[p]) stack.push(dir[p]);
+                Walk walk = new Walk();
+                for (int d : stack) walk.step(d);
+                return walk.route();
+            }
+            for (int d = 0; d < 4; d++) {
+                int q = g.next(state%g.size,d);
+                if (q < 0) continue;
+                boolean seen = state >= g.size || q == checkpoint;
+                if (!seen && q == g.end) continue;
+                int next = q + (seen ? g.size : 0);
+                if (parent[next] != -1) continue;
+                queue[tail++] = next;
+                parent[next] = state;
+                dir[next] = d;
+            }
+        }
+        return null;
+    }
 }
