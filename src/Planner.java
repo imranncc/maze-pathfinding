@@ -184,4 +184,42 @@ public final class Planner {
         for (int p = 0; p < g.size; p++) cells[p] = dist[p] <= radius ? '#' : g.at(p);
         return Fewest.solve(new Grid(Carve.render(cells,g.width)));
     }
+
+    public static Result coupon(Grid g) {
+        int n = g.size;
+        int[] parent = new int[2*n], direction = new int[2*n];
+        long[] best = new long[2*n];
+        java.util.Arrays.fill(best,Long.MAX_VALUE);
+        var queue = new java.util.PriorityQueue<>(java.util.Comparator.comparingLong(State::price)
+                .thenComparingInt(State::pose));
+        best[g.start] = 0;
+        queue.add(new State(g.start,0));
+        while (!queue.isEmpty()) {
+            State node = queue.remove();
+            int p = node.pose();
+            if (node.price() != best[p]) continue;
+            if (p%n == g.end) {
+                var reverse = new java.util.ArrayDeque<Integer>();
+                for (int a = p; a != g.start; a = parent[a]) reverse.push(direction[a]);
+                Walk walk = new Walk();
+                for (int d : reverse) walk.step(d);
+                return new Result(walk.route(),best[p]);
+            }
+            for (int d = 0; d < 4; d++) {
+                int q = g.next(p%n,d);
+                if (q < 0) continue;
+                for (int spend = 0; spend <= 1; spend++) {
+                    if (spend == 1 && (p >= n || !Character.isDigit(g.at(q)))) continue;
+                    int next = q+(p/n+spend)*n;
+                    long price = best[p]+(spend == 1 ? 0 : g.cost(q));
+                    if (price >= best[next]) continue;
+                    best[next] = price;
+                    parent[next] = p;
+                    direction[next] = d;
+                    queue.add(new State(next,price));
+                }
+            }
+        }
+        return null;
+    }
 }
