@@ -113,4 +113,15 @@ public final class Planner {
         }
         return java.util.List.copyOf(out);
     }
+
+    public static Result peak(Grid g) {
+        for (int k = 1; k <= 9; k++) {
+            char[] cells = new char[g.size];
+            for (int p = 0; p < g.size; p++)
+                cells[p] = g.at(p) == '#' || g.cost(p) > k ? '#' : g.at(p);
+            String path = Fewest.solve(new Grid(Carve.render(cells,g.width)));
+            if (path != null) return new Result(path,k);
+        }
+        return null;
+    }
 }
