@@ -99,4 +99,18 @@ public final class Planner {
         for (int d : dirs) walk.step(d);
         return new Result(walk.route(),best);
     }
+
+    public static java.util.List<Result> offers(Grid g) {
+        if (g.size > 128) throw new IllegalArgumentException("offer sweep limited to 128 cells");
+        var out = new java.util.ArrayList<Result>();
+        long last = Long.MAX_VALUE;
+        for (int n = 1; n < g.size; n++) {
+            Result r = deadline(g,n);
+            if (r != null && r.score() < last) {
+                out.add(r);
+                last = r.score();
+            }
+        }
+        return java.util.List.copyOf(out);
+    }
 }
