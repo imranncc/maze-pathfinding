@@ -59,4 +59,44 @@ public final class Planner {
         }
         return found;
     }
+
+    public static Result deadline(Grid g, int moves) {
+        if (moves < 0) throw new IllegalArgumentException("negative deadline");
+        moves = Math.min(moves,g.size-1);
+        if ((moves+1L)*g.size > 2000000) throw new IllegalArgumentException("deadline state budget");
+        byte[] parent = new byte[(moves+1)*g.size];
+        int[] before = new int[g.size], after = new int[g.size];
+        java.util.Arrays.fill(before,Integer.MAX_VALUE);
+        before[g.start] = 0;
+        int best = Integer.MAX_VALUE, length = 0;
+        for (int t = 1; t <= moves; t++) {
+            java.util.Arrays.fill(after,Integer.MAX_VALUE);
+            for (int p = 0; p < g.size; p++) if (p != g.end && before[p] < best) {
+                for (int d = 0; d < 4; d++) {
+                    int q = g.next(p,d);
+                    if (q < 0) continue;
+                    int price = before[p]+g.cost(q);
+                    if (price < after[q]) {
+                        after[q] = price;
+                        parent[t*g.size+q] = (byte)d;
+                    }
+                }
+            }
+            if (after[g.end] < best) { best = after[g.end]; length = t; }
+            int[] tmp = after;
+            after = before;
+            before = tmp;
+        }
+        if (length == 0) return null;
+        int[] dirs = new int[length];
+        int p = g.end;
+        for (int t = length; t > 0; t--) {
+            int d = parent[t*g.size+p];
+            dirs[t-1] = d;
+            p = g.next(p,(d+2)%4);
+        }
+        Walk walk = new Walk();
+        for (int d : dirs) walk.step(d);
+        return new Result(walk.route(),best);
+    }
 }
