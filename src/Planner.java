@@ -156,4 +156,32 @@ public final class Planner {
         }
         return null;
     }
+
+    public static String clearance(Grid g, int radius) {
+        if (radius < 0) throw new IllegalArgumentException("negative radius");
+        int[] dist = new int[g.size];
+        java.util.Arrays.fill(dist,Integer.MAX_VALUE);
+        var queue = new java.util.ArrayDeque<Integer>();
+        for (int p = 0; p < g.size; p++) if (g.at(p) != '#') {
+            for (int d = 0; d < 4; d++) if (g.next(p,d) < 0) {
+                dist[p] = 1;
+                queue.add(p);
+                break;
+            }
+        }
+        while (!queue.isEmpty()) {
+            int p = queue.remove();
+            for (int d = 0; d < 4; d++) {
+                int q = g.next(p,d);
+                if (q >= 0 && dist[q] > dist[p]+1) {
+                    dist[q] = dist[p]+1;
+                    queue.add(q);
+                }
+            }
+        }
+        if (dist[g.start] <= radius || dist[g.end] <= radius) return null;
+        char[] cells = new char[g.size];
+        for (int p = 0; p < g.size; p++) cells[p] = dist[p] <= radius ? '#' : g.at(p);
+        return Fewest.solve(new Grid(Carve.render(cells,g.width)));
+    }
 }
