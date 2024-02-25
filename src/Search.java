@@ -41,4 +41,37 @@ public final class Search {
         }
         return walk.route();
     }
+
+    public static String ranked(Grid g, long rank) {
+        int[] depth = new int[g.size], order = new int[g.size];
+        long[] count = new long[g.size];
+        java.util.Arrays.fill(depth,-1);
+        depth[g.end] = 0;
+        count[g.end] = 1;
+        order[0] = g.end;
+        int tail = 1;
+        for (int i = 0; i < tail; i++) {
+            int p = order[i];
+            for (int d = 0; d < 4; d++) {
+                int q = g.next(p,d);
+                if (q < 0) continue;
+                if (depth[q] < 0) {
+                    depth[q] = depth[p]+1;
+                    order[tail++] = q;
+                }
+                if (depth[q] == depth[p]+1) count[q] += Math.min(count[p],Long.MAX_VALUE-count[q]);
+            }
+        }
+        if (rank < 0 || rank >= count[g.start]) throw new IllegalArgumentException("rank outside shortest routes");
+        Walk walk = new Walk();
+        for (int p = g.start; p != g.end;) {
+            for (int d = 0; d < 4; d++) {
+                int q = g.next(p,d);
+                if (q < 0 || depth[q]+1 != depth[p]) continue;
+                if (rank >= count[q]) rank -= count[q];
+                else { walk.step(d); p = q; break; }
+            }
+        }
+        return walk.route();
+    }
 }
