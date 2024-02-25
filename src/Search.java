@@ -116,4 +116,34 @@ public final class Search {
         }
         return null;
     }
+
+    public record Attempt(String status, int cost, int settled) {}
+    private record Label(int cell, int paid, int estimate) {}
+    public static Attempt guided(Grid g, boolean deeper, int limit) {
+        if (limit < 0) throw new IllegalArgumentException("negative limit");
+        var cmp = java.util.Comparator.comparingInt(Label::estimate);
+        if (deeper) cmp = cmp.thenComparingInt(entry -> -entry.paid());
+        var heap = new java.util.PriorityQueue<>(cmp.thenComparingInt(Label::cell));
+        heap.add(new Label(g.start,0,0));
+        int[] costs = new int[g.size];
+        java.util.Arrays.fill(costs,Integer.MAX_VALUE);
+        costs[g.start] = 0;
+        int settled = 0;
+        while (!heap.isEmpty()) {
+            Label current = heap.remove();
+            int p = current.cell();
+            if (current.paid() != costs[p]) continue;
+            if (settled == limit) return new Attempt("limit",-1,settled);
+            settled++;
+            if (p == g.end) return new Attempt("exit",costs[p],settled);
+            for (int d = 0; d < 4; d++) {
+                int q = g.next(p,d);
+                if (q < 0 || costs[p]+g.cost(q) >= costs[q]) continue;
+                costs[q] = costs[p]+g.cost(q);
+                int h = Math.abs(q%g.width-g.end%g.width)+Math.abs(q/g.width-g.end/g.width);
+                heap.add(new Label(q,costs[q],costs[q]+h));
+            }
+        }
+        return new Attempt("unreachable",-1,settled);
+    }
 }
