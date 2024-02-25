@@ -74,4 +74,18 @@ public final class Search {
         }
         return walk.route();
     }
+
+    public static long cheapestCount(Grid g) {
+        Field f = new Field(g);
+        Integer[] order = java.util.stream.IntStream.range(0,g.size).filter(p -> f.at(p) >= 0)
+                .boxed().sorted(java.util.Comparator.comparingInt(f::at)).toArray(Integer[]::new);
+        long[] ways = new long[g.size];
+        ways[g.end] = 1;
+        for (int p : order) for (int d = 0; d < 4; d++) {
+            int q = g.next(p,d);
+            if (q >= 0 && f.at(q) >= 0 && f.at(q)+g.cost(q) == f.at(p))
+                ways[p] += Math.min(ways[q],Long.MAX_VALUE-ways[p]);
+        }
+        return ways[g.start];
+    }
 }
