@@ -146,4 +146,34 @@ public final class Search {
         }
         return new Attempt("unreachable",-1,settled);
     }
+
+    public record Repair(int openings, String drawing) {}
+    public static Repair connect(Grid g) {
+        int[] cost = new int[g.size], parent = new int[g.size];
+        java.util.Arrays.fill(cost,Integer.MAX_VALUE);
+        cost[g.start] = 0;
+        var queue = new java.util.ArrayDeque<Integer>();
+        queue.add(g.start);
+        int[] delta = {1,g.width,-1,-g.width};
+        boolean[] done = new boolean[g.size];
+        while (!queue.isEmpty()) {
+            int p = queue.remove();
+            if (done[p]) continue;
+            done[p] = true;
+            for (int d = 0; d < 4; d++) {
+                int q = p+delta[d];
+                if (q<0 || q>=g.size || d%2==0 && p/g.width!=q/g.width) continue;
+                int edge = g.at(q)=='#' ? 1 : 0;
+                if (cost[q] <= cost[p]+edge) continue;
+                cost[q] = cost[p]+edge;
+                parent[q] = p;
+                if (edge==0) queue.addFirst(q);
+                else queue.addLast(q);
+            }
+        }
+        char[] cells = new char[g.size];
+        for (int p = 0; p < g.size; p++) cells[p] = g.at(p);
+        for (int p = g.end; p != g.start; p = parent[p]) if (cells[p]=='#') cells[p]='.';
+        return new Repair(cost[g.end],Carve.render(cells,g.width));
+    }
 }
