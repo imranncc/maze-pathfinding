@@ -88,4 +88,32 @@ public final class Search {
         }
         return ways[g.start];
     }
+
+    public static String buckets(Grid g) {
+        var queues = new java.util.ArrayList<java.util.ArrayDeque<Integer>>();
+        for (int k = 0; k < 10; k++) queues.add(new java.util.ArrayDeque<>());
+        int[] best = new int[g.size], dir = new int[g.size];
+        java.util.Arrays.fill(best,Integer.MAX_VALUE);
+        queues.get(0).add(g.start);
+        best[g.start] = 0;
+        int price = 0, pending = 1;
+        while (pending > 0) {
+            while (queues.get(price%10).isEmpty()) price++;
+            int p = queues.get(price%10).remove();
+            pending--;
+            if (best[p] != price) continue;
+            if (p == g.end) return Fewest.restore(g,dir);
+            for (int d = 0; d < 4; d++) {
+                int q = g.next(p,d);
+                if (q < 0) continue;
+                int value = price+g.cost(q);
+                if (value >= best[q]) continue;
+                best[q] = value;
+                dir[q] = d;
+                queues.get(value%10).add(q);
+                pending++;
+            }
+        }
+        return null;
+    }
 }
