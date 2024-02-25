@@ -176,4 +176,31 @@ public final class Search {
         for (int p = g.end; p != g.start; p = parent[p]) if (cells[p]=='#') cells[p]='.';
         return new Repair(cost[g.end],Carve.render(cells,g.width));
     }
+
+    public record Edge(int from, int to, int steps, int cost, int direction) {}
+    public static java.util.List<Edge> corridors(Grid g) {
+        boolean[] node = new boolean[g.size];
+        for (int p = 0; p < g.size; p++) if (g.at(p) != '#') {
+            int degree = 0;
+            for (int d = 0; d < 4; d++) if (g.next(p,d) >= 0) degree++;
+            node[p] = p == g.start || p == g.end || degree != 2;
+        }
+        var edges = new java.util.ArrayList<Edge>();
+        for (int p = 0; p < g.size; p++) if (node[p]) for (int d = 0; d < 4; d++) {
+            int prev = p, q = g.next(p,d), price = 0, n = 0;
+            if (q < 0) continue;
+            while (true) {
+                price += g.cost(q);
+                n++;
+                if (node[q]) break;
+                int k = 0;
+                while (g.next(q,k) < 0 || g.next(q,k) == prev) k++;
+                int next = g.next(q,k);
+                prev = q;
+                q = next;
+            }
+            edges.add(new Edge(p,q,n,price,d));
+        }
+        return java.util.List.copyOf(edges);
+    }
 }
