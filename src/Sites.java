@@ -23,4 +23,17 @@ public final class Sites {
         cells[center*w+w-1]='E';
         return Carve.render(cells,w);
     }
+
+    public static String snake(int width,int runs) {
+        if (runs < 2 || runs > Grid.LIMIT/2) throw new IllegalArgumentException("runs");
+        char[] cells = floor(width,2*runs-1);
+        for (int i=0;i<runs;i++) {
+            int row = 2*i*width;
+            java.util.Arrays.fill(cells,row,row+width,'.');
+            if (i+1 < runs) cells[row+width+(i%2==0 ? width-1 : 0)]='.';
+        }
+        cells[0]='S';
+        cells[cells.length-(runs%2==0 ? width : 1)]='E';
+        return Carve.render(cells,width);
+    }
 }
