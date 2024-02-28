@@ -203,4 +203,48 @@ public final class Search {
         }
         return java.util.List.copyOf(edges);
     }
+
+    public record Compressed(String route, int settled) {}
+    public static Compressed junctions(Grid g) {
+        var outgoing = new java.util.HashMap<Integer,java.util.List<Edge>>();
+        for (Edge e : corridors(g)) outgoing.computeIfAbsent(e.from(),k -> new java.util.ArrayList<>()).add(e);
+        int[] cost = new int[g.size];
+        java.util.Arrays.fill(cost,Integer.MAX_VALUE);
+        Edge[] parent = new Edge[g.size];
+        var heap = new java.util.PriorityQueue<>(java.util.Comparator.comparingInt(Label::paid)
+                .thenComparingInt(Label::cell));
+        cost[g.start] = 0;
+        heap.add(new Label(g.start,0,0));
+        int settled = 0;
+        while (!heap.isEmpty()) {
+            Label here = heap.remove();
+            if (cost[here.cell()] != here.paid()) continue;
+            settled++;
+            if (here.cell() == g.end) break;
+            for (Edge e : outgoing.getOrDefault(here.cell(),java.util.List.of())) {
+                int price = here.paid()+e.cost();
+                if (price >= cost[e.to()]) continue;
+                cost[e.to()] = price;
+                parent[e.to()] = e;
+                heap.add(new Label(e.to(),price,0));
+            }
+        }
+        if (parent[g.end] == null) return new Compressed(null,settled);
+        var stack = new java.util.ArrayDeque<Edge>();
+        for (int p = g.end; p != g.start; p = parent[p].from()) stack.push(parent[p]);
+        Walk walk = new Walk();
+        for (Edge edge : stack) {
+            int p = edge.from(), d = edge.direction();
+            for (int i = 0; i < edge.steps(); i++) {
+                walk.step(d);
+                int q = g.next(p,d);
+                if (i+1 < edge.steps()) {
+                    d = 0;
+                    while (g.next(q,d) < 0 || g.next(q,d) == p) d++;
+                }
+                p = q;
+            }
+        }
+        return new Compressed(walk.route(),settled);
+    }
 }
