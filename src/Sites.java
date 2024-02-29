@@ -36,4 +36,17 @@ public final class Sites {
         cells[cells.length-(runs%2==0 ? width : 1)]='E';
         return Carve.render(cells,width);
     }
+
+    public static String courts(int radius,int doors) {
+        if (radius < 2 || radius > 127 || doors < 0 || doors > 2) throw new IllegalArgumentException("court size or doors");
+        int w = 2*radius+1;
+        char[] cells = floor(w,w);
+        java.util.Arrays.fill(cells,'.');
+        for (int y=0;y<w;y++) cells[y*w+radius]='#';
+        if (doors >= 1) cells[w+radius]='.';
+        if (doors == 2) cells[(w-2)*w+radius]='.';
+        cells[radius*w]='S';
+        cells[radius*w+w-1]='E';
+        return Carve.render(cells,w);
+    }
 }
