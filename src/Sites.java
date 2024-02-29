@@ -94,4 +94,21 @@ public final class Sites {
         }
         return new Grid(Carve.render(cells,g.width));
     }
+
+    public record Impact(int cell, boolean disconnected, int extra) {}
+    public static java.util.List<Impact> risks(Grid g) {
+        String route = Cheapest.solve(g);
+        if (route==null) throw new IllegalArgumentException("unreachable");
+        Replay r = Replay.verify(g,route);
+        if ((long)r.moves()*g.size>2000000) throw new IllegalArgumentException("outage sweep too large");
+        var risks = new java.util.ArrayList<Impact>();
+        for (int i=1;i<r.moves();i++) {
+            int p=r.cells().get(i);
+            int after=Network.afterClosure(g,p);
+            if (after<0 || after>r.cost()) risks.add(new Impact(p,after<0,after<0 ? 0 : after-r.cost()));
+        }
+        risks.sort(java.util.Comparator.comparing(Impact::disconnected).reversed()
+                .thenComparingInt(x -> -x.extra()).thenComparingInt(Impact::cell));
+        return java.util.List.copyOf(risks);
+    }
 }
