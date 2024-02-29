@@ -111,4 +111,13 @@ public final class Sites {
                 .thenComparingInt(x -> -x.extra()).thenComparingInt(Impact::cell));
         return java.util.List.copyOf(risks);
     }
+
+    public static int divert(int aisles,int height) {
+        for (int toll=1;toll<=9;toll++) {
+            Grid g = new Grid(warehouse(aisles,height,toll));
+            int direct=Replay.verify(g,(g.width-1)+"F").cost();
+            if (direct>new Field(g).at(g.start)) return toll;
+        }
+        return 0;
+    }
 }
