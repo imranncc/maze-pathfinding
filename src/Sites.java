@@ -49,4 +49,38 @@ public final class Sites {
         cells[radius*w+w-1]='E';
         return Carve.render(cells,w);
     }
+
+    private static int root(int[] parents,int x) {
+        while (parents[x]>=0) x=parents[x];
+        return x;
+    }
+    public static String tree(int cols,int rows,long seed) {
+        if (cols<1 || rows<1 || cols>Grid.LIMIT || rows>Grid.LIMIT || cols==1 && rows==1)
+            throw new IllegalArgumentException("room count");
+        int w=2*cols+1;
+        char[] cells = floor(w,2*rows+1);
+        int[] parent = new int[rows*cols];
+        java.util.Arrays.fill(parent,-1);
+        var walls = new java.util.ArrayList<Integer>();
+        for (int i=0;i<parent.length;i++) {
+            int p=(2*(i/cols)+1)*w+2*(i%cols)+1;
+            cells[p]='.';
+            if (i%cols!=0) walls.add(p-1);
+            if (i>=cols) walls.add(p-w);
+        }
+        java.util.Collections.shuffle(walls,new java.util.Random(seed));
+        for (int p : walls) {
+            int b=(p/w/2)*cols+(p%w/2);
+            int a=b-(p%w%2==0 ? 1 : cols);
+            int x=root(parent,a), y=root(parent,b);
+            if (x==y) continue;
+            if (parent[x]>parent[y]) { int swap=x; x=y; y=swap; }
+            parent[x]+=parent[y];
+            parent[y]=x;
+            cells[p]='.';
+        }
+        cells[w+1]='S';
+        cells[cells.length-w-2]='E';
+        return Carve.render(cells,w);
+    }
 }
