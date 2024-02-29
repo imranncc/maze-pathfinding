@@ -83,4 +83,15 @@ public final class Sites {
         cells[cells.length-w-2]='E';
         return Carve.render(cells,w);
     }
+
+    public static Grid close(Grid g, int... positions) {
+        char[] cells = new char[g.size];
+        for (int i=0;i<g.size;i++) cells[i]=g.at(i);
+        for (int p : positions) {
+            if (p<0 || p>=g.size || p==g.start || p==g.end || cells[p]=='#')
+                throw new IllegalArgumentException("invalid closure");
+            cells[p]='#';
+        }
+        return new Grid(Carve.render(cells,g.width));
+    }
 }
