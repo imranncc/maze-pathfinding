@@ -44,4 +44,26 @@ public final class Study {
         cases().forEach((id,text) -> report.append(row(id,new Grid(text))).append('\n'));
         return report.toString();
     }
+
+    public static String timing(Grid g,int rounds) {
+        if (rounds<1 || rounds>30) throw new IllegalArgumentException("rounds from 1 to 30");
+        int optimum=new Field(g).at(g.start);
+        if (optimum<0) throw new IllegalArgumentException("disconnected timing case");
+        String[] names={"heap","buckets","junctions"};
+        StringBuilder out=new StringBuilder("round\tslot\tmethod\tnanos\tprice\n");
+        for (int r=-3;r<rounds;r++) for (int slot=0;slot<3;slot++) {
+            int m=Math.floorMod(r+slot,3);
+            long begin=System.nanoTime();
+            String route=switch (m) {
+                case 0 -> Cheapest.solve(g);
+                case 1 -> Search.buckets(g);
+                default -> Search.junctions(g).route();
+            };
+            long elapsed=System.nanoTime()-begin;
+            if (Replay.verify(g,route).cost()!=optimum) throw new IllegalStateException("wrong price");
+            if (r>=0) out.append(r).append('\t').append(slot).append('\t').append(names[m])
+                    .append('\t').append(elapsed).append('\t').append(optimum).append('\n');
+        }
+        return out.toString();
+    }
 }
