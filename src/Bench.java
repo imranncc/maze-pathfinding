@@ -29,6 +29,7 @@ public final class Bench {
         if (a.length==3 && java.util.Set.of("direction","return","locate").contains(a[0]))
             return gates(a[0],a[1],a[2]);
         if (a.length==3 && a[0].equals("batch")) return batch(new Grid(read(a[1])),read(a[2]));
+        if (a.length==3 && a[0].equals("coach")) return coach(new Grid(read(a[1])),a[2]);
         throw new IllegalArgumentException("unknown command or wrong argument count");
     }
 
@@ -49,5 +50,18 @@ public final class Bench {
             out.append(t.status()).append('\t').append(t.command()).append('\t').append(t.paid());
         }
         return out.toString();
+    }
+
+    public static String coach(Grid g,String route) {
+        Runs.Stop stop=Runs.locate(g,route);
+        if (stop.status().equals("unfinished")) {
+            String answer=Trail.finish(g,route);
+            if (answer==null) return "unreachable";
+            Replay.verify(g,answer);
+            return "completion="+answer;
+        }
+        if (!stop.status().equals("valid")) return stop.toString();
+        return "spins="+Trail.extraTurns(g,route)+" repeated="+Trail.count(g,route).repeated()
+                +" excess="+Regret.explain(g,route).excess()+" simple="+Trail.erase(g,route);
     }
 }
