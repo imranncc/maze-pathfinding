@@ -66,4 +66,23 @@ public final class Study {
         }
         return out.toString();
     }
+
+    public record Delta(int wins,int ties,int losses,String best,String worst) {}
+    public static Delta effect(java.util.Map<String,String> cases) {
+        int wins=0,ties=0,losses=0,high=0,low=0;
+        String best="-",worst="-";
+        for (var e : cases.entrySet()) {
+            Grid g=new Grid(e.getValue());
+            var deep=Search.guided(g,true,g.size);
+            var index=Search.guided(g,false,g.size);
+            if (deep.cost()<0 || deep.cost()!=index.cost()) throw new IllegalArgumentException("unpaired result");
+            int saved=index.settled()-deep.settled();
+            if (saved>0) wins++;
+            else if (saved<0) losses++;
+            else ties++;
+            if (saved>high) { high=saved; best=e.getKey(); }
+            if (saved<low) { low=saved; worst=e.getKey(); }
+        }
+        return new Delta(wins,ties,losses,best,worst);
+    }
 }
