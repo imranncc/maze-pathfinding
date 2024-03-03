@@ -35,6 +35,8 @@ public final class Bench {
         if (a.length==3 && java.util.Set.of("steer","deadline").contains(a[0]))
             return policy(new Grid(read(a[1])),a[0],Integer.parseInt(a[2]));
         if (a.length==2 && a[0].equals("impact")) return impact(new Grid(read(a[1])));
+        if (a.length==3 && java.util.Set.of("via","rank","clearance").contains(a[0]))
+            return path(new Grid(read(a[1])),a[0],a[2]);
         throw new IllegalArgumentException("unknown command or wrong argument count");
     }
 
@@ -106,5 +108,21 @@ public final class Bench {
                 .append(',').append(risk.cell()%g.width+1).append('\t')
                 .append(risk.disconnected() ? "blocked" : "+"+risk.extra());
         return out.toString();
+    }
+
+    public static String path(Grid g,String mode,String arg) {
+        String result;
+        if (mode.equals("via")) {
+            String[] xy=arg.split(",",-1);
+            if (xy.length!=2) throw new IllegalArgumentException("expected row,column");
+            int r=Integer.parseInt(xy[0]), c=Integer.parseInt(xy[1]);
+            if (r<1 || r>g.size/g.width || c<1 || c>g.width) throw new IllegalArgumentException("outside map");
+            result=Planner.via(g,(r-1)*g.width+c-1);
+        } else if (mode.equals("rank")) result=Search.ranked(g,Long.parseLong(arg));
+        else if (mode.equals("clearance")) result=Planner.clearance(g,Integer.parseInt(arg));
+        else throw new IllegalArgumentException("unknown route mode");
+        if (result==null) return "infeasible";
+        Replay r=Replay.verify(g,result);
+        return result+" moves="+r.moves()+" price="+r.cost();
     }
 }
