@@ -28,6 +28,26 @@ public final class Bench {
         if (a.length==2 && java.util.Set.of("import","export").contains(a[0])) return gates(a[0],a[1],"");
         if (a.length==3 && java.util.Set.of("direction","return","locate").contains(a[0]))
             return gates(a[0],a[1],a[2]);
+        if (a.length==3 && a[0].equals("batch")) return batch(new Grid(read(a[1])),read(a[2]));
         throw new IllegalArgumentException("unknown command or wrong argument count");
+    }
+
+    public static String batch(Grid g,String input) {
+        if (input.length()>3*Grid.LIMIT) throw new IllegalArgumentException("batch too large");
+        String[] rows=input.replace("\r\n","\n").replaceFirst("\\n\\z","").split("\n",-1);
+        if (rows.length>256) throw new IllegalArgumentException("too many rows");
+        int left=Commands.MAX;
+        StringBuilder out=new StringBuilder("line\tstatus\tcommand\tprice");
+        for (int i=0;i<rows.length;i++) {
+            out.append('\n').append(i+1).append('\t');
+            java.util.List<Runs.Span> tokens;
+            try { tokens=Runs.parse(rows[i]); }
+            catch (IllegalArgumentException e) { out.append("syntax\t-\t-"); continue; }
+            for (var token : tokens) left-=token.count();
+            if (left<0) throw new IllegalArgumentException("batch expansion limit");
+            Trace t=Trace.inspect(g,rows[i]);
+            out.append(t.status()).append('\t').append(t.command()).append('\t').append(t.paid());
+        }
+        return out.toString();
     }
 }
