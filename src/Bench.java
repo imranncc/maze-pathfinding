@@ -34,6 +34,7 @@ public final class Bench {
             return policy(new Grid(read(a[1])),a[0],0);
         if (a.length==3 && java.util.Set.of("steer","deadline").contains(a[0]))
             return policy(new Grid(read(a[1])),a[0],Integer.parseInt(a[2]));
+        if (a.length==2 && a[0].equals("impact")) return impact(new Grid(read(a[1])));
         throw new IllegalArgumentException("unknown command or wrong argument count");
     }
 
@@ -89,6 +90,21 @@ public final class Bench {
             out.append('\n').append(r.moves()).append('\t').append(r.turns()).append('\t')
                     .append(r.cost()).append('\t').append(choice.score()).append('\t').append(choice.route());
         }
+        return out.toString();
+    }
+
+    public static String impact(Grid g) {
+        Network.Shape shape=Network.shape(g);
+        if (!shape.connected()) {
+            Search.Repair proposed=Search.connect(g);
+            return "openings="+proposed.openings()+"\n"+proposed.drawing();
+        }
+        StringBuilder out=new StringBuilder("cuts="+Network.cuts(g).size());
+        if ((long)Replay.verify(g,Cheapest.solve(g)).moves()*g.size>2000000)
+            return out.append("\nsweep exceeds budget").toString();
+        for (var risk : Sites.risks(g)) out.append('\n').append(risk.cell()/g.width+1)
+                .append(',').append(risk.cell()%g.width+1).append('\t')
+                .append(risk.disconnected() ? "blocked" : "+"+risk.extra());
         return out.toString();
     }
 }
