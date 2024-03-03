@@ -30,6 +30,10 @@ public final class Bench {
             return gates(a[0],a[1],a[2]);
         if (a.length==3 && a[0].equals("batch")) return batch(new Grid(read(a[1])),read(a[2]));
         if (a.length==3 && a[0].equals("coach")) return coach(new Grid(read(a[1])),a[2]);
+        if (a.length==2 && java.util.Set.of("peak","offers","coupon").contains(a[0]))
+            return policy(new Grid(read(a[1])),a[0],0);
+        if (a.length==3 && java.util.Set.of("steer","deadline").contains(a[0]))
+            return policy(new Grid(read(a[1])),a[0],Integer.parseInt(a[2]));
         throw new IllegalArgumentException("unknown command or wrong argument count");
     }
 
@@ -63,5 +67,28 @@ public final class Bench {
         if (!stop.status().equals("valid")) return stop.toString();
         return "spins="+Trail.extraTurns(g,route)+" repeated="+Trail.count(g,route).repeated()
                 +" excess="+Regret.explain(g,route).excess()+" simple="+Trail.erase(g,route);
+    }
+
+    public static String policy(Grid g,String kind,int value) {
+        java.util.List<Planner.Result> results;
+        if (kind.equals("offers")) results=Planner.offers(g);
+        else {
+            Planner.Result choice=switch(kind) {
+                case "deadline" -> Planner.deadline(g,value);
+                case "steer" -> Planner.steer(g,value);
+                case "coupon" -> Planner.coupon(g);
+                case "peak" -> Planner.peak(g);
+                default -> throw new IllegalArgumentException("unknown policy");
+            };
+            results=choice==null ? java.util.List.of() : java.util.List.of(choice);
+        }
+        if (results.isEmpty()) return "infeasible";
+        StringBuilder out=new StringBuilder("moves\tturns\tprice\tscore\troute");
+        for (var choice : results) {
+            Replay r=Replay.verify(g,choice.route());
+            out.append('\n').append(r.moves()).append('\t').append(r.turns()).append('\t')
+                    .append(r.cost()).append('\t').append(choice.score()).append('\t').append(choice.route());
+        }
+        return out.toString();
     }
 }
