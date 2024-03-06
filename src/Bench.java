@@ -37,6 +37,12 @@ public final class Bench {
         if (a.length==2 && a[0].equals("impact")) return impact(new Grid(read(a[1])));
         if (a.length==3 && java.util.Set.of("via","rank","clearance").contains(a[0]))
             return path(new Grid(read(a[1])),a[0],a[2]);
+        if (a.length==1 && a[0].equals("study")) return Study.run().stripTrailing();
+        if (a.length==1 && a[0].equals("ties")) return Study.effect(Study.cases()).toString();
+        if (a.length==2 && a[0].equals("map")) return sample(a[1]);
+        if (a.length==2 && a[0].equals("row")) return Study.row(a[1],studyGrid(a[1]));
+        if (a.length==3 && a[0].equals("time"))
+            return Study.timing(studyGrid(a[1]),Integer.parseInt(a[2])).stripTrailing();
         throw new IllegalArgumentException("unknown command or wrong argument count");
     }
 
@@ -124,5 +130,17 @@ public final class Bench {
         if (result==null) return "infeasible";
         Replay r=Replay.verify(g,result);
         return result+" moves="+r.moves()+" price="+r.cost();
+    }
+
+    private static Grid studyGrid(String id) {
+        String text=Study.cases().get(id);
+        if (text==null) throw new IllegalArgumentException("unknown case");
+        return new Grid(text);
+    }
+    static String sample(String id) {
+        Grid g=studyGrid(id);
+        char[] cells=new char[g.size];
+        for (int i=0;i<g.size;i++) cells[i]=g.at(i);
+        return Carve.render(cells,g.width);
     }
 }
