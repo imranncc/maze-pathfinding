@@ -1,0 +1,33 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+out=$(mktemp -d)
+trap 'rm -rf "$out"' EXIT
+javac --release 21 -Xlint:all -Werror -d "$out" src/*.java
+bench() { java -cp "$out" maze.Bench "$@"; }
+bench import examples/gates.txt > "$out/gates"
+diff -u examples/gates.map "$out/gates"
+bench export "$out/gates" > "$out/plain"
+diff -u examples/gates.txt "$out/plain"
+test "$(bench direction "$out/gates" 2FRFL2F)" = both
+test "$(bench return "$out/gates" 2FRFL2F)" = 2FRFL2F
+bench study > "$out/table"
+diff -u examples/study.tsv "$out/table"
+bench ties
+bench map one_gate > "$out/site"
+bench impact "$out/site" > "$out/outages"
+grep -qx 'cuts=3' "$out/outages"
+bench batch examples/toll.map examples/walks.txt
+bench coach examples/toll.map 4R2F
+bench offers examples/toll.map
+bench time snake 6 > "$out/times"
+bench summary "$out/times"
+status=0
+bench locate examples/toll.map 0F > "$out/output" 2>"$out/error" || status=$?
+test "$status" = 2
+test ! -s "$out/output"
+grep -qx 'count at 1' "$out/error"
+status=0
+bench export "$out/missing" 2>"$out/error" || status=$?
+test "$status" = 3
+grep -qx 'cannot read file' "$out/error"

@@ -1,80 +1,49 @@
 # Maze Pathfinding
 
-Would you pay 10 to move twice, or 4 to move four times? Run five strategies on the same map, replay the commands they produce and draw a route of your own.
+A two-step shortcut costs ten. Walking four steps around it costs four. Which route would you choose with three moves left, a price for turning, or a closed crossing?
 
-## Try it
+`maze-pathfinding` is a Java 21 toolkit for comparing breadth-first search, Dijkstra and A* on the same grid. Replay a walk, measure the cost of a detour or find the crossings that keep the exit reachable. The examples use fictional maps and require only the JDK and Bash.
 
-Use a JDK 21 installation with Bash and standard Unix tools. No dependency downloads or project configuration are required. From this directory run the following.
+## Try the smallest case
 
-```sh
-bash check
-bash demo
-bash experiment
-```
-
-The demo checks the exact [comparison table](examples/toll.tsv) for this two-row map. Start at S facing east. Each entered cell costs one unless a digit gives its price.
-
-```text
-S9E
-...
-```
-
-The steps solver emits `2F`. The cost solver emits `RFL2FLF`, turning south, east and finally north. Both reach E. The second avoids the toll.
+Use JDK 21 and Bash with standard Unix tools. From the project directory run the following.
 
 ```sh
 out=$(mktemp -d)
 javac --release 21 -d "$out" src/*.java
 java -cp "$out" maze.Main compare examples/toll.map
-java -cp "$out" maze.Main verify examples/toll.map RFL2FLF
-java -cp "$out" maze.Main draw examples/toll.map RFL2FLF
+java -cp "$out" maze.Bench offers examples/toll.map
+java -cp "$out" maze.Bench impact examples/toll.map
 ```
-
-Expect `valid moves=4 turns=3 cost=4` and the trail below. Remove the temporary class directory after use.
 
 ```text
-S9E
-+-+
+S9E       2F          2 moves, 0 turns, cost 10
+...       RFL2FLF     4 moves, 3 turns, cost 4
 ```
 
-## Compare search work
+Start facing east. The first walk crosses the 9 and enters the exit for one more unit. The second goes south, east twice and north. Close any cell on the lower row and the cheapest remaining route costs six more. Use `maze.Main verify examples/toll.map 2F` to check the shortcut independently. Remove the temporary class directory when finished.
 
-On 12 unit-cost maps A* settled 796 cells and Dijkstra settled 2,371. With variable tolls the guided queue made 20 more insertions in total. [Reproduce the paired experiment](docs/experiments.md) and inspect the [24 rows](examples/results.tsv). The lab also locates the first costly move, marks unavoidable cells and explains where a wall walk loops.
+## Reproduce the checks
 
-## Choose a method
+```sh
+bash check
+bash demo
+bash experiment
+bash review
+```
 
-| Method | Question | Limitation |
-| --- | --- | --- |
-| wall | Where does keeping the right wall lead? | A repeated pose stops the walk even when a path exists. |
-| marks | How far does a passage-marking explorer actually walk? | Includes backtracking. |
-| steps | What is the fewest moves to E? | Ignores prices and turns. |
-| cost | Which walk pays the least? | Allows extra moves. |
-| smooth | Among shortest walks, which uses the fewest quarter-turns? | Turns only break distance ties. |
+The first command compiles with lint warnings fatal and runs the test programs. The next three check the [small example](examples/toll.tsv), [paired terrain study](examples/results.tsv) and [30-site comparison](examples/study.tsv). The last command also prints fresh timing samples. Sample values can vary. Run `bash check GraphOracleTest` for the independent distance-matrix comparison.
 
-Grid owns geometry. Search methods emit commands through Walk. Replay checks each command before Compare or Overlay reports a result. Use [the contract](docs/format.md) for input and output details and [the design](docs/design.md) for the search invariants.
+## What changes the answer?
 
-Try [the isolated centre](examples/loop.map) to see a stopped wall walk, then [the corner map](examples/bends.map) to compare equal distances. [Validation](docs/validation.md) describes the independent checks. [Troubleshooting](runbooks/local.md) covers failure cases.
+| Question | Starting point |
+| --- | --- |
+| Will my walk reach the exit? | [Map and command format](docs/format.md) and [batch replay](examples/walks.txt) |
+| Is guidance worth the queue space? | [24 paired trials](docs/experiments.md) |
+| Can a mandatory shortest-path cell have a bypass? | [Outage analysis and route policies](docs/field-guide.md) |
+| Does compression always help? | [Work counts and timing protocol](docs/field-guide.md#search-work) |
+| What should I do if the output changes? | [Local runbook](runbooks/local.md) and [test design](docs/validation.md) |
 
-This is a bounded, in-memory solver for static rectangular maps. It has no diagonal movement, external map importer or guarantee of compatibility with other command formats.
+Grid owns geometry. Search methods return relative commands, which Replay checks and prices. The independent Trace interpreter locates the first blocked step. Planner maintains additional state when the objective depends on heading, time or a checkpoint. Network examines connectivity. Study runs fixed experiments through the same APIs.
 
-## Engineering notes
-
-- [Report row widths and invalid map coordinates](docs/decisions/16-Location.md)
-- [Check every short command stream and exact run limits](docs/decisions/17-Codec.md)
-- [Translate cardinal routes without losing reversals](docs/decisions/18-Compass.md)
-- [Locate the first impossible move in expanded command space](docs/decisions/19-Trace.md)
-- [Read long routes from bounded ASCII files](docs/decisions/20-Inspect.md)
-- [Measure A* and Dijkstra with the same queue policy](docs/decisions/21-Frontier.md)
-- [Compute remaining tolls by searching backward from the exit](docs/decisions/22-Field.md)
-- [Count shortest walks and mark unavoidable cells](docs/decisions/23-Choices.md)
-- [Explain the first move that loses minimum cost](docs/decisions/24-Regret.md)
-- [Check all endpoint pairs and walls on three-by-three maps](docs/decisions/25-Pairs.md)
-- [Generate connected tree mazes from an explicit seed](docs/decisions/26-Carve.md)
-- [Open seeded shortcuts without changing room positions](docs/decisions/27-Braid.md)
-- [Vary entry tolls independently of maze topology](docs/decisions/28-Terrain.md)
-- [Rotate rectangular mazes and reverse their endpoints](docs/decisions/29-Symmetry.md)
-- [Compare replay diagnostics after single-command edits](docs/decisions/30-Perturb.md)
-- [Distinguish an isolated start from a repeated wall walk](docs/decisions/31-Cycle.md)
-- [Bound frontier work on maximum-area maps](docs/decisions/32-Scale.md)
-- [Report reproducible search work beside verified route metrics](docs/decisions/33-Trial.md)
-- [Run seeded terrain and route experiments from the terminal](docs/decisions/34-Lab.md)
-- [Pin the paired search experiment and its counterexamples](docs/decisions/35-Corpus.md)
+Read the [design overview](docs/design.md) or [decisions and verification records](docs/evidence.md). The tools assume trusted local files, four-way movement, positive entry tolls and at most 65,536 cells. Some analyses have smaller explicit limits. A suggested wall opening is a change to a fictional grid. No physical accessibility or safety claim follows from it.
